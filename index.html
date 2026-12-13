@@ -193,10 +193,12 @@
   .langbar label{font-weight:700;font-size:16px;line-height:1.7}
   .langbar select{font-family:inherit;font-size:16px;font-weight:600;line-height:1.6;color:var(--ink);background:var(--surface);border:2px solid var(--amber);border-radius:999px;padding:4px 16px;min-height:42px;max-width:min(78vw,340px);cursor:pointer}
   .langbar select:focus{outline:3px solid var(--amber);outline-offset:2px}
+  .langbar .urdu-reset{font-family:inherit;font-size:15px;font-weight:700;line-height:1.6;color:var(--ink);background:var(--amber);border:2px solid var(--amber);border-radius:999px;padding:4px 16px;min-height:42px;cursor:pointer}
+  .langbar .urdu-reset:focus{outline:3px solid #fff;outline-offset:2px}
   #google_translate_element{display:none!important}
   .goog-te-banner-frame,.goog-te-balloon-frame{display:none!important}
   body{top:0!important}
-  @media (max-width:560px){.langbar{top:62px}.langbar label{font-size:15px}.langbar select{font-size:15px;max-width:62vw}}
+  @media (max-width:560px){.langbar{top:62px}.langbar label{font-size:15px}.langbar select{font-size:15px;max-width:62vw}.langbar .urdu-reset{font-size:14px;padding:4px 12px}}
 </style>
 <div class="langbar notranslate" translate="no">
   <div class="wrap langbar-in">
@@ -234,6 +236,7 @@
         <option value="tl">Filipino — Filipino</option>
       </optgroup>
     </select>
+    <button type="button" id="aiUrduReset" class="urdu-reset" aria-label="اصل اردو واپس لائیں / Restore original Urdu">اصل اردو</button>
   </div>
 </div>
 <div id="google_translate_element" aria-hidden="true"></div>
@@ -241,13 +244,40 @@
 (function(){
   var RTL={ur:1,ps:1,sd:1,ar:1,fa:1};
   var KEY='aiacademy-lang';
+  var GUARD='aiacademy-urdu-restore-tried';
   var sel=document.getElementById('aiLangSelect');
+  var resetBtn=document.getElementById('aiUrduReset');
   function setDir(lang){document.documentElement.lang=lang;document.documentElement.dir=RTL[lang]?'rtl':'ltr';}
+  function cookieLang(){
+    var m=document.cookie.match(/(?:^|;\s*)googtrans=\/ur\/([^;]+)/);
+    return m?decodeURIComponent(m[1]):null;
+  }
+  function clearGoogTrans(){
+    var paths=['/','/ai-academy-urdu/','/ai-academy-urdu',location.pathname];
+    var domains=[null,location.hostname,'.'+location.hostname];
+    var past='Thu, 01 Jan 1970 00:00:00 GMT';
+    for(var i=0;i<paths.length;i++){
+      for(var j=0;j<domains.length;j++){
+        var c='googtrans=;expires='+past+';path='+paths[i];
+        if(domains[j])c+=';domain='+domains[j];
+        document.cookie=c;
+      }
+    }
+  }
   function setCookie(lang){
-    var v=lang==='ur'?'':'/ur/'+lang;
-    var exp=lang==='ur'?'Thu, 01 Jan 1970 00:00:00 GMT':'Fri, 31 Dec 9999 23:59:59 GMT';
+    var v='/ur/'+lang;
+    var exp='Fri, 31 Dec 9999 23:59:59 GMT';
     document.cookie='googtrans='+v+';expires='+exp+';path=/';
     document.cookie='googtrans='+v+';expires='+exp+';path=/;domain=.'+location.hostname;
+  }
+  function restoreUrdu(){
+    clearGoogTrans();
+    try{localStorage.removeItem(KEY);}catch(e){}
+    try{sessionStorage.setItem(GUARD,'1');}catch(e){}
+    sel.value='ur';
+    setDir('ur');
+    var url=location.pathname+'?lang=ur'+location.hash;
+    location.replace(url);
   }
   function apply(lang,tries){
     setDir(lang);
@@ -256,23 +286,48 @@
     if(combo){combo.value=lang;combo.dispatchEvent(new Event('change'));}
     else if((tries||0)<40){setTimeout(function(){apply(lang,(tries||0)+1);},250);}
   }
+  var saved=null;
+  try{saved=localStorage.getItem(KEY);}catch(e){}
+  var cLang=cookieLang();
+  var forceUrdu=/[?&]lang=ur(?:&|$)/.test(location.search);
+  if(forceUrdu){
+    clearGoogTrans();
+    try{localStorage.removeItem(KEY);}catch(e){}
+    saved=null;cLang=null;
+    sel.value='ur';setDir('ur');
+    try{history.replaceState(null,'',location.pathname+location.hash);}catch(e){}
+  }else if((!saved||saved==='ur')&&cLang&&cLang!=='ur'){
+    var tried=false;
+    try{tried=sessionStorage.getItem(GUARD)==='1';}catch(e){}
+    if(!tried){
+      restoreUrdu();
+      return;
+    }
+    sel.value=cLang;setDir(cLang);
+  }else if(saved&&saved!=='ur'){
+    sel.value=saved;setDir(saved);
+  }else{
+    sel.value='ur';setDir('ur');
+  }
   window.googleTranslateElementInit=function(){
     new google.translate.TranslateElement({
       pageLanguage:'ur',
       includedLanguages:'en,ps,pa,sd,ar,hi,bn,fa,tr,es,fr,de,it,pt,ru,uk,pl,nl,ja,ko,zh-CN,id,ms,vi,th,tl',
       autoDisplay:false
     },'google_translate_element');
-    var saved='ur';
-    try{saved=localStorage.getItem(KEY)||'ur';}catch(e){}
-    if(saved&&saved!=='ur'){sel.value=saved;apply(saved,0);}
+    var s=null;
+    try{s=localStorage.getItem(KEY);}catch(e){}
+    if(s&&s!=='ur'){sel.value=s;apply(s,0);}
   };
   sel.addEventListener('change',function(){
     var lang=sel.value;
+    if(lang==='ur'){restoreUrdu();return;}
     try{localStorage.setItem(KEY,lang);}catch(e){}
+    try{sessionStorage.removeItem(GUARD);}catch(e){}
     setCookie(lang);
-    if(lang==='ur'){location.reload();return;}
     apply(lang,0);
   });
+  if(resetBtn)resetBtn.addEventListener('click',restoreUrdu);
   var s=document.createElement('script');
   s.src='https://translate.google.com/translate_a/element.js?cb=googleTranslateElementInit';
   s.async=true;

@@ -186,6 +186,100 @@
     </nav>
   </div>
 </header>
+<!-- ===== AI Academy language switcher (Google Translate, free, no key) ===== -->
+<style>
+  .langbar{position:sticky;top:62px;z-index:39;background:linear-gradient(90deg,var(--green),var(--green2));color:#fff;box-shadow:0 4px 14px rgba(0,0,0,.12)}
+  .langbar-in{display:flex;align-items:center;justify-content:center;gap:12px;padding:7px 14px;flex-wrap:wrap}
+  .langbar label{font-weight:700;font-size:16px;line-height:1.7}
+  .langbar select{font-family:inherit;font-size:16px;font-weight:600;line-height:1.6;color:var(--ink);background:var(--surface);border:2px solid var(--amber);border-radius:999px;padding:4px 16px;min-height:42px;max-width:min(78vw,340px);cursor:pointer}
+  .langbar select:focus{outline:3px solid var(--amber);outline-offset:2px}
+  #google_translate_element{display:none!important}
+  .goog-te-banner-frame,.goog-te-balloon-frame{display:none!important}
+  body{top:0!important}
+  @media (max-width:560px){.langbar{top:62px}.langbar label{font-size:15px}.langbar select{font-size:15px;max-width:62vw}}
+</style>
+<div class="langbar notranslate" translate="no">
+  <div class="wrap langbar-in">
+    <label for="aiLangSelect">🌐 زبان / Language</label>
+    <select id="aiLangSelect" aria-label="زبان منتخب کریں / Choose language">
+      <optgroup label="علاقائی زبانیں — Regional">
+        <option value="ur">اردو — Urdu</option>
+        <option value="en">English — انگریزی</option>
+        <option value="ps">پښتو — Pashto</option>
+        <option value="pa">ਪੰਜਾਬੀ — Punjabi</option>
+        <option value="sd">سنڌي — Sindhi</option>
+        <option value="ar">العربية — Arabic</option>
+        <option value="hi">हिन्दी — Hindi</option>
+        <option value="bn">বাংলা — Bengali</option>
+        <option value="fa">فارسی — Persian</option>
+      </optgroup>
+      <optgroup label="بین الاقوامی زبانیں — International">
+        <option value="tr">Türkçe — Turkish</option>
+        <option value="es">Español — Spanish</option>
+        <option value="fr">Français — French</option>
+        <option value="de">Deutsch — German</option>
+        <option value="it">Italiano — Italian</option>
+        <option value="pt">Português — Portuguese</option>
+        <option value="ru">Русский — Russian</option>
+        <option value="uk">Українська — Ukrainian</option>
+        <option value="pl">Polski — Polish</option>
+        <option value="nl">Nederlands — Dutch</option>
+        <option value="ja">日本語 — Japanese</option>
+        <option value="ko">한국어 — Korean</option>
+        <option value="zh-CN">中文 — Chinese (Simplified)</option>
+        <option value="id">Bahasa Indonesia — Indonesian</option>
+        <option value="ms">Bahasa Melayu — Malay</option>
+        <option value="vi">Tiếng Việt — Vietnamese</option>
+        <option value="th">ไทย — Thai</option>
+        <option value="tl">Filipino — Filipino</option>
+      </optgroup>
+    </select>
+  </div>
+</div>
+<div id="google_translate_element" aria-hidden="true"></div>
+<script>
+(function(){
+  var RTL={ur:1,ps:1,sd:1,ar:1,fa:1};
+  var KEY='aiacademy-lang';
+  var sel=document.getElementById('aiLangSelect');
+  function setDir(lang){document.documentElement.lang=lang;document.documentElement.dir=RTL[lang]?'rtl':'ltr';}
+  function setCookie(lang){
+    var v=lang==='ur'?'':'/ur/'+lang;
+    var exp=lang==='ur'?'Thu, 01 Jan 1970 00:00:00 GMT':'Fri, 31 Dec 9999 23:59:59 GMT';
+    document.cookie='googtrans='+v+';expires='+exp+';path=/';
+    document.cookie='googtrans='+v+';expires='+exp+';path=/;domain=.'+location.hostname;
+  }
+  function apply(lang,tries){
+    setDir(lang);
+    if(lang==='ur')return;
+    var combo=document.querySelector('.goog-te-combo');
+    if(combo){combo.value=lang;combo.dispatchEvent(new Event('change'));}
+    else if((tries||0)<40){setTimeout(function(){apply(lang,(tries||0)+1);},250);}
+  }
+  window.googleTranslateElementInit=function(){
+    new google.translate.TranslateElement({
+      pageLanguage:'ur',
+      includedLanguages:'en,ps,pa,sd,ar,hi,bn,fa,tr,es,fr,de,it,pt,ru,uk,pl,nl,ja,ko,zh-CN,id,ms,vi,th,tl',
+      autoDisplay:false
+    },'google_translate_element');
+    var saved='ur';
+    try{saved=localStorage.getItem(KEY)||'ur';}catch(e){}
+    if(saved&&saved!=='ur'){sel.value=saved;apply(saved,0);}
+  };
+  sel.addEventListener('change',function(){
+    var lang=sel.value;
+    try{localStorage.setItem(KEY,lang);}catch(e){}
+    setCookie(lang);
+    if(lang==='ur'){location.reload();return;}
+    apply(lang,0);
+  });
+  var s=document.createElement('script');
+  s.src='https://translate.google.com/translate_a/element.js?cb=googleTranslateElementInit';
+  s.async=true;
+  document.head.appendChild(s);
+})();
+</script>
+<!-- ===== /language switcher ===== -->
 
 <main id="homeView">
   <div class="wrap">
